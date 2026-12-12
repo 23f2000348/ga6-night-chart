@@ -1,0 +1,44 @@
+name: night-chart
+
+on:
+  schedule:
+    - cron: "17 * * * *"      # hourly; runs queue behind each other, so the watch never stops
+  workflow_dispatch:
+
+concurrency:
+  group: night-chart
+  cancel-in-progress: false
+
+permissions:
+  contents: write   # commit report.json
+  actions: write    # switch itself off after a full score
+
+jobs:
+  watch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: |
+          pip install --quiet playwright==1.49.1 requests
+          python -m playwright install --with-deps chromium
+      - name: Watch GA6 and solve the chart
+        env:
+          EXAM_EMAIL: ${{ secrets.EXAM_EMAIL }}
+          EXAM_QUIZSIGN: ${{ secrets.EXAM_QUIZSIGN }}
+          AIPIPE_TOKEN: ${{ secrets.AIPIPE_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
+          OUT_DIR: ${{ runner.temp }}/out
+        run: python agent.py
+      - name: Keep the log
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: night-chart-${{ github.run_id }}
+          path: ${{ runner.temp }}/out
+          if-no-files-found: ignore
+
