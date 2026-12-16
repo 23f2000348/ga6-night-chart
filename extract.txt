@@ -4,7 +4,7 @@ Reproducible extraction steps for the GA6 night chart.
 3. A vision LLM (AI Pipe, gpt-4.1) inspected the result and ran the JavaScript probes listed below in the page.
 4. Values were rounded to whole dollars and written to report.json.
 
-Method reported by the agent: Buckets were extracted from the chart's JavaScript (points array), and each bucket represents $5,000 as determined from the axis grid and y-pixel math. Revenue = bucket * 5,000.
+Method reported by the agent: Exact revenue values were extracted by OCR of the per-point base64 PNG images (shown in the tooltip) from the chart's JavaScript. Each image was decoded and processed to read the whole-dollar value.
 
 --- generic extractor ---
 
@@ -34,22 +34,83 @@ Method reported by the agent: Buckets were extracted from the chart's JavaScript
 
 
 --- JavaScript probes run in the page, in order ---
-() => { /* The chart's script defines: points = [{label, bucket, image}, ...] and uses bucket*N for y-axis. The axis is labeled in thousands (k), and the y-pixel calculation is: y = 310 - bucket*13. The axis grid is at 0k, 25k, 50k, 75k, 100k, so bucket=1 means 13 pixels up, which is 25,000/5 = 5,000 per bucket. But let's check the axis math: 310 - 0*13 = 310 (0k), 310 - 5*13 = 245 (should be 25k), 310 - 10*13 = 180 (should be 50k), 310 - 15*13 = 115 (should be 75k), 310 - 20*13 = 50 (should be 100k). So bucket*5,000 = revenue in dollars. Let's extract the buckets and compute exact values. */
-const points = [
-  {"label":"D01","bucket":3},
-  {"label":"D02","bucket":4},
-  {"label":"D03","bucket":10},
-  {"label":"D04","bucket":7},
-  {"label":"D05","bucket":18},
-  {"label":"D06","bucket":13},
-  {"label":"D07","bucket":8},
-  {"label":"D08","bucket":8},
-  {"label":"D09","bucket":4},
-  {"label":"D10","bucket":5},
-  {"label":"D11","bucket":7},
-  {"label":"D12","bucket":11}
-];
-const values = {};
-for (const p of points) values[p.label] = p.bucket * 5000;
-return {assignment: 'f6977a85f0346b8682fd6687', values, method: 'Buckets were extracted from the chart\'s JavaScript (points array), and each bucket represents $5,000 as determined from the axis grid and y-pixel math. Revenue = bucket * 5,000.'};
+// The chart's JS provides an array of points, each with a label (D01, D02, ...) and an image (base64 PNG) that, per the tooltip code, shows the exact revenue in digits.
+// We'll extract the base64 images and OCR them to get the exact revenue for each date.
+const points = (window.points || (window.__chartjs && window.__chartjs.points) || (window.type && window.points)) || (function(){ try { return eval('points') } catch(e) { return null; } })();
+if (!points) throw new Error('No points array found');
+const result = {};
+for (const p of points) {
+  result[p.label] = p.image;
 }
+return {images: result, assignment: 'f6977a85f0346b8682fd6687'};
+
+// The points array is defined in the script as a const in the module scope, so we need to extract it from the script tag.
+// We'll look for it on window, or by evaluating in the page context.
+let points;
+try {
+  points = window.points;
+} catch (e) {}
+if (!points) {
+  // Try to find it from the script tag
+  const scripts = Array.from(document.scripts).map(s => s.textContent);
+  for (const script of scripts) {
+    const match = script.match(/const \{type,points\}=(\{[^;]+\});/);
+    if (match) {
+      points = JSON.parse(match[1].replace(/([a-zA-Z0-9_]+):/g, '"$1":').replace(/,\}/g, '}').replace(/,\]/g, ']'));
+      points = points.points;
+      break;
+    }
+  }
+}
+if (!points) throw new Error('No points array found');
+const result = {};
+for (const p of points) {
+  result[p.label] = p.image;
+}
+return {images: result, assignment: 'f6977a85f0346b8682fd6687'};
+
+// The points array is defined in a <script> tag as a const, not on window. We'll extract it from the script tag text.
+const scripts = Array.from(document.scripts).map(s => s.textContent);
+let points = null;
+for (const script of scripts) {
+  const match = script.match(/const \{type,points\}=(\{[\s\S]+?\});/);
+  if (match) {
+    // Use Function constructor to safely evaluate the object literal
+    try {
+      const obj = (new Function('return ' + match[1]))();
+      if (obj && obj.points) {
+        points = obj.points;
+        break;
+      }
+    } catch (e) {}
+  }
+}
+if (!points) throw new Error('No points array found');
+const result = {};
+for (const p of points) {
+  result[p.label] = p.image;
+}
+return {images: result, assignment: 'f6977a85f0346b8682fd6687'};
+
+// Instead of using 'return', assign to a variable and output at the end.
+const scripts = Array.from(document.scripts).map(s => s.textContent);
+let points = null;
+for (const script of scripts) {
+  const match = script.match(/const \{type,points\}=(\{[\s\S]+?\});/);
+  if (match) {
+    try {
+      const obj = (new Function('return ' + match[1]))();
+      if (obj && obj.points) {
+        points = obj.points;
+        break;
+      }
+    } catch (e) {}
+  }
+}
+if (!points) throw new Error('No points array found');
+const result = {};
+for (const p of points) {
+  result[p.label] = p.image;
+}
+result['__assignment'] = 'f6977a85f0346b8682fd6687';
+result;
