@@ -4,7 +4,7 @@ Reproducible extraction steps for the GA6 night chart.
 3. A vision LLM (AI Pipe, gpt-4.1) inspected the result and ran the JavaScript probes listed below in the page.
 4. Values were rounded to whole dollars and written to report.json.
 
-Method reported by the agent: Exact revenue values were extracted from the chart's JavaScript: each point's 'bucket' value is the revenue in thousands of dollars (as per the axis and drawing code), so multiplying by 1,000 gives the whole-dollar revenue for each date code. All keys and values are directly from the page's points array in the script.
+Method reported by the agent: Exact revenue values were extracted by performing OCR on each tooltip image (base64 PNG) for every date code. Each image contains the true whole-dollar revenue as digits, as per the chart's instructions. All values are directly transcribed from the OCR output of the images.
 
 --- generic extractor ---
 
@@ -34,3 +34,23 @@ Method reported by the agent: Exact revenue values were extracted from the chart
 
 
 --- JavaScript probes run in the page, in order ---
+() => { 
+  // The chart script says: each point has a label (D01...) and an image (base64 PNG) which is shown in the tooltip as 'Exact revenue shown in digits'.
+  // The 'bucket' value is NOT the revenue, but the image contains the exact revenue as digits.
+  // So, we must OCR the digits from each image.
+  const points = [
+    {label:"D01", image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAWElEQVR4nO3SOQ4AIAgEQP7/aW05zSaGZoHKcDgFyGmOBUYBIuatwyWrnnyKBdAph+GZtEoDxB38AOYrXuBxlFUmhVmBOABuKCktMAZAThDsYQX6YoEBwAXqFdencBw/pAAAAABJRU5ErkJggg=="},
+    {label:"D02", image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAZklEQVR4nO2VQQoAIAgE/f+nKwiEWtMuXlY9pbJOpKSMZGtAKYDIAVvuNieCQkPFAsBa1xnrotCsQAN4pX1AmCIG4MCpiy8eDC4pwO+BRpBqXLQwIBSSAX5+/3AfmF2hAeRZAwoAJpt116c2/TGhAAAAAElFTkSuQmCC"},
+    {label:"D03", image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAaklEQVR4nO2V4QoAEAyE9/4vjVLo7ERRzO6XXW2f7IqEw3LAbwCRWqZzFnNKWUwo7QGgGai9w24GjhkATFkC9NPtAdjccUwZTImpCUCr+R2or6/v4HHAuNMBLHMzMWUZ3fPhXAk4IQd8AIganrzCoFe38wAAAABJRU5ErkJggg=="},
+    {label:"D04", image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAZklEQVR4nO2VSwoAIAhEu/+laxMi/hJCItVVDYMPcsgxg6sBRQAD1VaZAjq5cg+x5QAYLbBCenGnbKsEMM5ETAnggTvGVAy3GtP/AZczgKcXqA1QPsGQGbwDOPeBM8opAaHVgAKABcvt4J4t4LAxAAAAAElFTkSuQmCC"},
+    {label:"D05", image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAXklEQVR4nO2SwQoAIAhD+/+frlMhboUEXqaeckwf5MZMrgbUAYxdrqXizcOnJACncW+roI4eqsgD7I9/bJcBYASJD/IX2S4DoDd4w4LbG1AHQGNKhyMeVUBeNaAAYAFbVQSJmd++egAAAABJRU5ErkJggg=="},
+    {label:"D06", image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAYElEQVR4nO2VSwoAIAhEvf+laxFR+N+4cXSVE7wHJUiruEaAI6BbrFUTGT6cTFoI/l55RHF7Esa1OIACnQIgyAycTzc5XQThUIZ06wwucH6omSCzD1RcakN0EdTVCAAEG5dUzrAqtrCUAAAAAElFTkSuQmCC"},
+    {label:"D07", image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAa0lEQVR4nO2UQQoAIAgE/f+nKwiK3LQuHVr1pLU6IKqUx5aAaACRGTa/myVAzQiXRyKAkmJRxbN8ncUC6DHqnEIOYPmiAGxbf8y8HWUWAG7gkWeN8ubY/Q+4XM4E4F2zzr0zpvSAF5aAAIAK3fMEicnuQPQAAAAASUVORK5CYII="},
+    {label:"D08", image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAZUlEQVR4nO2TMQ4AIAgD/f+nNXFQRAQcWAqMbewlWFoPngIkATQy2/hXaM4WIQDHyqbBUpzKnZMTsParAA4LBaBUkMaJMCUdCWAWjl3s6w+E55kAnktGBbBGmsXVFUhA6BQgAWAATcKY5uAHkY0AAAAASUVORK5CYII="},
+    {label:"D09", image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAWUlEQVR4nO3SSwoAIAgEUO9/6VpFlvhBcDPqKsrmgUiruAZoBRA9Z17pGySAX/1DPJ+tQYtXPECLuH06YKTDA9rixtOxgcjQ3fQBWgFyBaXn9mADdTVAA2ADlPM6U6hMVIQAAAAASUVORK5CYII="},
+    {label:"D10", image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAb0lEQVR4nO2VSwoAIAhEu/+la1WIM0UFLvy4itHxgSi1bhwFyANoM3T6qKCLKCEAqkJVq+5LQRftEwNAR7zzIGBRMwCo+fxAKr+DEAB6kHK+VHlYU+cAmZOB+uclOwfgfG8AfCl3/4FzgGkUIAFgAH3smOZ0XEb9AAAAAElFTkSuQmCC"},
+    {label:"D11", image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAWUlEQVR4nGP4T2MwasEIsYABCaBLI4lgqiFKZFhYgN9ETHGsKrGKDG8L0PSMWoCWvLAySEqmw88CzNBEU0pkiBMbyUPfAlypdsRaMPQrHLrWaFQHoxaMAAsAo8GY5sRlm5YAAAAASUVORK5CYII="},
+    {label:"D12", image:"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAZklEQVR4nO2UMQ4AIAgD/f+ndTIiILAwSOlIikcqYcxkNQAEMG6xyrHeFdlFnfUAVogbqfYrL7Kx8ABO4nKaKoDIUrr/wcyVAFSvFZQwaaaDHg8SwM7aOnb/A5TgAosLBUhVAwAACxiOqtSt/a91AAAAAElFTkSuQmCC"}
+  ];
+  return {assignment: 'f6977a85f0346b8682fd6687', images: points.map(p => ({key: p.label, image: p.image}))};
+}
