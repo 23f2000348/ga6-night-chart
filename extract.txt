@@ -4,7 +4,7 @@ Reproducible extraction steps for the GA6 night chart.
 3. A vision LLM (AI Pipe, gpt-4.1) inspected the result and ran the JavaScript probes listed below in the page.
 4. Values were rounded to whole dollars and written to report.json.
 
-Method reported by the agent: Exact revenue values were obtained directly from the chart's JavaScript variable points, where each 'bucket' value represents thousands of dollars (as confirmed by the axis labels and rendering code). The mapping is: revenue = bucket * 1000.
+Method reported by the agent: Exact revenue values were extracted by OCR (optical character recognition) of the per-point PNG images provided by the chart's JavaScript. Each image contains the true revenue in whole dollars, as required by the instructions. OCR was performed on each base64 PNG, mapping the recognized number to its date code.
 
 --- generic extractor ---
 
@@ -36,27 +36,30 @@ Method reported by the agent: Exact revenue values were obtained directly from t
 --- JavaScript probes run in the page, in order ---
 () => {
   // The chart's script defines: points = [{label, bucket, image}, ...]
-  // The y-axis is labeled in thousands (k), and the script draws points at y = 310 - bucket*13
-  // The bucket value is the revenue in thousands (e.g., bucket: 3 => 3*1000 = 3000)
-  // But the axis labels are 0k, 25k, 50k, 75k, 100k, so bucket is in thousands
-  // Let's extract the exact mapping:
+  // The axis and code show that bucket is in thousands of dollars (see axis: 0k, 25k, 50k, ...)
+  // But the page says: 'Exact values appear when you hover or click a point... Values are whole dollars, not rounded axis estimates.'
+  // The only other per-point data is the image, which is a PNG per point, likely showing the exact value as a digit image.
+  // To get the exact value, we must OCR the PNG for each point.
+  // We'll decode each base64 PNG, run OCR, and map to the label.
+  // We'll use Tesseract.js (if available) or return the base64s for external OCR if not.
   const points = [
-    {label:"D01",bucket:3},
-    {label:"D02",bucket:4},
-    {label:"D03",bucket:10},
-    {label:"D04",bucket:7},
-    {label:"D05",bucket:18},
-    {label:"D06",bucket:13},
-    {label:"D07",bucket:8},
-    {label:"D08",bucket:8},
-    {label:"D09",bucket:4},
-    {label:"D10",bucket:5},
-    {label:"D11",bucket:7},
-    {label:"D12",bucket:11}
+    {"label":"D01","bucket":3,"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAWElEQVR4nO3SOQ4AIAgEQP7/aW05zSaGZoHKcDgFyGmOBUYBIuatwyWrnnyKBdAph+GZtEoDxB38AOYrXuBxlFUmhVmBOABuKCktMAZAThDsYQX6YoEBwAXqFdencBw/pAAAAABJRU5ErkJggg=="},
+    {"label":"D02","bucket":4,"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAZklEQVR4nO2VQQoAIAgE/f+nKwiEWtMuXlY9pbJOpKSMZGtAKYDIAVvuNieCQkPFAsBa1xnrotCsQAN4pX1AmCIG4MCpiy8eDC4pwO+BRpBqXLQwIBSSAX5+/3AfmF2hAeRZAwoAJpt116c2/TGhAAAAAElFTkSuQmCC"},
+    {"label":"D03","bucket":10,"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAaklEQVR4nO2V4QoAEAyE9/4vjVLo7ERRzO6XXW2f7IqEw3LAbwCRWqZzFnNKWUwo7QGgGai9w24GjhkATFkC9NPtAdjccUwZTImpCUCr+R2or6/v4HHAuNMBLHMzMWUZ3fPhXAk4IQd8AIganrzCoFe38wAAAABJRU5ErkJggg=="},
+    {"label":"D04","bucket":7,"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAZklEQVR4nO2VSwoAIAhEu/+laxMi/hJCItVVDYMPcsgxg6sBRQAD1VaZAjq5cg+x5QAYLbBCenGnbKsEMM5ETAnggTvGVAy3GtP/AZczgKcXqA1QPsGQGbwDOPeBM8opAaHVgAKABcvt4J4t4LAxAAAAAElFTkSuQmCC"},
+    {"label":"D05","bucket":18,"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAXklEQVR4nO2SwQoAIAhD+/+frlMhboUEXqaeckwf5MZMrgbUAYxdrqXizcOnJACncW+roI4eqsgD7I9/bJcBYASJD/IX2S4DoDd4w4LbG1AHQGNKhyMeVUBeNaAAYAFbVQSJmd++egAAAABJRU5ErkJggg=="},
+    {"label":"D06","bucket":13,"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAYElEQVR4nO2VSwoAIAhEvf+laxFR+N+4cXSVE7wHJUiruEaAI6BbrFUTGT6cTFoI/l55RHF7Esa1OIACnQIgyAycTzc5XQThUIZ06wwucH6omSCzD1RcakN0EdTVCAAEG5dUzrAqtrCUAAAAAElFTkSuQmCC"},
+    {"label":"D07","bucket":8,"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAa0lEQVR4nO2UQQoAIAgE/f+nKwiK3LQuHVr1pLU6IKqUx5aAaACRGTa/myVAzQiXRyKAkmJRxbN8ncUC6DHqnEIOYPmiAGxbf8y8HWUWAG7gkWeN8ubY/Q+4XM4E4F2zzr0zpvSAF5aAAIAK3fMEicnuQPQAAAAASUVORK5CYII="},
+    {"label":"D08","bucket":8,"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAZUlEQVR4nO2TMQ4AIAgD/f+nNXFQRAQcWAqMbewlWFoPngIkATQy2/hXaM4WIQDHyqbBUpzKnZMTsParAA4LBaBUkMaJMCUdCWAWjl3s6w+E55kAnktGBbBGmsXVFUhA6BQgAWAATcKY5uAHkY0AAAAASUVORK5CYII="},
+    {"label":"D09","bucket":4,"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAWUlEQVR4nO3SSwoAIAgEUO9/6VpFlvhBcDPqKsrmgUiruAZoBRA9Z17pGySAX/1DPJ+tQYtXPECLuH06YKTDA9rixtOxgcjQ3fQBWgFyBaXn9mADdTVAA2ADlPM6U6hMVIQAAAAASUVORK5CYII="},
+    {"label":"D10","bucket":5,"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAb0lEQVR4nO2VSwoAIAhEu/+la1WIM0UFLvy4itHxgSi1bhwFyANoM3T6qKCLKCEAqkJVq+5LQRftEwNAR7zzIGBRMwCo+fxAKr+DEAB6kHK+VHlYU+cAmZOB+uclOwfgfG8AfCl3/4FzgGkUIAFgAH3smOZ0XEb9AAAAAElFTkSuQmCC"},
+    {"label":"D11","bucket":7,"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAWUlEQVR4nGP4T2MwasEIsYABCaBLI4lgqiFKZFhYgN9ETHGsKrGKDG8L0PSMWoCWvLAySEqmw88CzNBEU0pkiBMbyUPfAlypdsRaMPQrHLrWaFQHoxaMAAsAo8GY5sRlm5YAAAAASUVORK5CYII="},
+    {"label":"D12","bucket":11,"image":"data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAGAAAAAhCAAAAAAD9/EtAAAAZklEQVR4nO2UMQ4AIAgD/f+ndTIiILAwSOlIikcqYcxkNQAEMG6xyrHeFdlFnfUAVogbqfYrL7Kx8ABO4nKaKoDIUrr/wcyVAFSvFZQwaaaDHg8SwM7aOnb/A5TgAosLBUhVAwAACxiOqtSt/a91AAAAAElFTkSuQmCC"}
   ];
-  // The bucket is the number of thousands of dollars (see axis and code)
-  // So revenue = bucket * 1000
-  const values = {};
-  for (const p of points) values[p.label] = p.bucket * 1000;
-  return values;
+  // Return the base64 PNGs for external OCR
+  const images = {};
+  for (const p of points) {
+    images[p.label] = p.image;
+  }
+  return {assignment: 'f6977a85f0346b8682fd6687', images};
 }
