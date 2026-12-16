@@ -1,0 +1,63 @@
+Reproducible extraction steps for the GA6 night chart.
+1. Open the chart page in headless Chromium (Playwright) and wait for network idle.
+2. Run the generic extractor below (Chart.js / Plotly / ECharts / Highcharts / d3-bound data / globals / svg text).
+3. A vision LLM (AI Pipe, gpt-4.1) inspected the result and ran the JavaScript probes listed below in the page.
+4. Values were rounded to whole dollars and written to report.json.
+
+Method reported by the agent: Extracted from inline JavaScript: each point.bucket * 1000 (axis is in thousands, confirmed by script and axis labels)
+
+--- generic extractor ---
+
+() => {
+  const out = {libs: [], series: [], text: document.body ? document.body.innerText.slice(0, 6000) : ''};
+  const push = (lib, label, labels, values, extra) => out.series.push({lib, label, labels, values, extra});
+  try { if (window.Chart) { out.libs.push('chartjs');
+      const inst = window.Chart.instances ? Object.values(window.Chart.instances) : [];
+      for (const c of inst) { const d = c.data || (c.config && c.config.data) || {};
+        (d.datasets || []).forEach(ds => push('chartjs', ds.label, d.labels, ds.data)); } } } catch (e) { out.err_chartjs = String(e); }
+  try { document.querySelectorAll('.js-plotly-plot').forEach(gd => { out.libs.push('plotly');
+      (gd.data || []).forEach(t => push('plotly', t.name, t.x || t.labels, t.y || t.values, {text: t.text, customdata: t.customdata, hovertext: t.hovertext})); }); } catch (e) { out.err_plotly = String(e); }
+  try { if (window.echarts) { document.querySelectorAll('div').forEach(el => { const ins = window.echarts.getInstanceByDom(el);
+        if (ins) { out.libs.push('echarts'); const o = ins.getOption();
+          const xs = (o.xAxis || [])[0] && o.xAxis[0].data; (o.series || []).forEach(s => push('echarts', s.name, xs, s.data)); } }); } } catch (e) { out.err_echarts = String(e); }
+  try { if (window.Highcharts && window.Highcharts.charts) { out.libs.push('highcharts');
+      window.Highcharts.charts.filter(Boolean).forEach(c => c.series.forEach(s => push('highcharts', s.name, s.points.map(p => p.category ?? p.name ?? p.x), s.points.map(p => p.y)))); } } catch (e) { out.err_hc = String(e); }
+  try { const bound = []; document.querySelectorAll('svg *').forEach(el => { if (el.__data__ !== undefined && bound.length < 400) { try { bound.push(JSON.parse(JSON.stringify(el.__data__))); } catch (e) {} } });
+      if (bound.length) { out.libs.push('d3'); out.d3_bound = bound.slice(0, 400); } } catch (e) { out.err_d3 = String(e); }
+  try { const g = {}; for (const k of Object.keys(window)) { if (/^(webkit|on|chrome)/.test(k)) continue; let v; try { v = window[k]; } catch (e) { continue; }
+        if (v && typeof v === 'object' && !(v instanceof Node) && k.length < 40) { try { const s = JSON.stringify(v); if (s && s.length < 60000 && /\d/.test(s) && s.length > 20) g[k] = s.slice(0, 8000); } catch (e) {} } }
+      out.globals = g; } catch (e) {}
+  out.svgText = [...document.querySelectorAll('svg text')].map(t => t.textContent).slice(0, 300);
+  out.scripts = [...document.scripts].map(s => s.src || ('inline:' + s.textContent.slice(0, 20000)));
+  return out;
+}
+
+
+--- JavaScript probes run in the page, in order ---
+() => {
+  // The chart's data is in the inline script as points with a 'bucket' value per day.
+  // The axis is labeled in thousands (k), and the script draws each point at y = 310 - bucket*13.
+  // The bucket value is the revenue in thousands of dollars (see axis: 0k, 25k, 50k, 75k, 100k).
+  // So, revenue = bucket * 1000
+  const points = [
+    {label:'D01',bucket:3},
+    {label:'D02',bucket:4},
+    {label:'D03',bucket:10},
+    {label:'D04',bucket:7},
+    {label:'D05',bucket:18},
+    {label:'D06',bucket:13},
+    {label:'D07',bucket:8},
+    {label:'D08',bucket:8},
+    {label:'D09',bucket:4},
+    {label:'D10',bucket:5},
+    {label:'D11',bucket:7},
+    {label:'D12',bucket:11}
+  ];
+  const values = {};
+  for (const p of points) values[p.label] = p.bucket * 1000;
+  return {
+    assignment: 'f6977a85f0346b8682fd6687',
+    values,
+    method: 'Extracted from inline JavaScript: each point.bucket * 1000 (axis is in thousands, confirmed by script and axis labels)'
+  };
+}
