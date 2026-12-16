@@ -34,4 +34,4 @@ Method reported by the agent: Exact revenue values were extracted from the chart
 
 
 --- JavaScript probes run in the page, in order ---
-() => { const points = [{"label":"D01","bucket":3},{"label":"D02","bucket":4},{"label":"D03","bucket":10},{"label":"D04","bucket":7},{"label":"D05","bucket":18},{"label":"D06","bucket":13},{"label":"D07","bucket":8},{"label":"D08","bucket":8},{"label":"D09","bucket":4},{"label":"D10","bucket":5},{"label":"D11","bucket":7},{"label":"D12","bucket":11}]; const values = {}; for (const p of points) { values[p.label] = p.bucket * 13000; } return {assignment: 'f6977a85f0346b8682fd6687', values}; }
+() => { const points = [{"label":"D01","bucket":3},{"label":"D02","bucket":4},{"label":"D03","bucket":10},{"label":"D04","bucket":7},{"label":"D05","bucket":18},{"label":"D06","bucket":13},{"label":"D07","bucket":8},{"label":"D08","bucket":8},{"label":"D09","bucket":4},{"label":"D10","bucket":5},{"label":"D11","bucket":7},{"label":"D12","bucket":11}]; const values = {}; for (const p of points) values[p.label] = p.bucket * 13000; return {assignment: 'f6977a85f0346b8682fd6687', values}; }
