@@ -35,31 +35,28 @@ Method reported by the agent: Exact values were obtained from the page's JavaScr
 
 --- JavaScript probes run in the page, in order ---
 () => {
-  // The script in the page defines points with a 'bucket' property for each date.
-  // The axis is labeled in thousands (k), and the y calculation is: y = 310 - bucket*13
-  // The grid lines are at 0k, 25k, 50k, 75k, 100k, so bucket=1 means 13px up from 310, etc.
-  // The bucket value is the number of thousands of dollars (e.g., bucket: 3 => 3*1000 = 3000)
-  // But let's check if the bucket is in thousands or tens of thousands.
-  // The chart's axis: 0k at y=310, 25k at y=245, 50k at y=180, 75k at y=115, 100k at y=50
-  // Each 65px is 25k, so 1px = 384.6 dollars. But the code uses bucket*13, so bucket=5 => 65px up => 25k
-  // So bucket=1 => 5k, bucket=5 => 25k, bucket=10 => 50k, bucket=20 => 100k
-  // Therefore, bucket*5k = value in dollars
-  // Let's extract the values:
+  // The chart's script defines: points = [{label, bucket, image}, ...]
+  // The axis labels are 0k, 25k, 50k, 75k, 100k, and the y-pixel mapping is: y = 310 - bucket*13
+  // The bucket value is the number of 5,000s (since 25k/5 = 5k per bucket)
+  // But let's check the axis code: for(let j=0;j<=4;j++){const y=310-j*65; ... ctx.fillText(String(j*25)+"k",8,y+4)}
+  // So 65px per 25k, so 1px = 25,000/65 = 384.615... dollars per pixel. But the code for ys is: ys=()=>visible.map(p=>310-p.bucket*13)
+  // So bucket*13 pixels per bucket. Let's check what bucket=1 means: 13px = 5,000 dollars (since 65px = 25k, so 13px = 5k)
+  // So bucket*5,000 = revenue in dollars.
+  // Let's extract the points and compute exact values.
   const points = [
-    {label:"D01",bucket:3},
-    {label:"D02",bucket:4},
-    {label:"D03",bucket:10},
-    {label:"D04",bucket:7},
-    {label:"D05",bucket:18},
-    {label:"D06",bucket:13},
-    {label:"D07",bucket:8},
-    {label:"D08",bucket:8},
-    {label:"D09",bucket:4},
-    {label:"D10",bucket:5},
-    {label:"D11",bucket:7},
-    {label:"D12",bucket:11}
+    {"label":"D01","bucket":3},
+    {"label":"D02","bucket":4},
+    {"label":"D03","bucket":10},
+    {"label":"D04","bucket":7},
+    {"label":"D05","bucket":18},
+    {"label":"D06","bucket":13},
+    {"label":"D07","bucket":8},
+    {"label":"D08","bucket":8},
+    {"label":"D09","bucket":4},
+    {"label":"D10","bucket":5},
+    {"label":"D11","bucket":7},
+    {"label":"D12","bucket":11}
   ];
-  // Each bucket is worth 5,000 dollars
   const values = {};
   for (const p of points) {
     values[p.label] = p.bucket * 5000;
