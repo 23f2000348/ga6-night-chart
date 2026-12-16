@@ -34,27 +34,4 @@ Method reported by the agent: Read the exact 'bucket' values for each date from 
 
 
 --- JavaScript probes run in the page, in order ---
-() => {
-  // The chart's data is embedded in the script as the 'points' array.
-  // Each point has a 'label' (D01, D02, ...), and a 'bucket' value.
-  // The y-axis is labeled in thousands (k), and the script draws points at y = 310 - bucket*13.
-  // The axis labels are 0k, 25k, 50k, 75k, 100k, so each 'bucket' is 1000 dollars.
-  // Therefore, revenue = bucket * 1000.
-  const points = [
-    {label:"D01",bucket:3},
-    {label:"D02",bucket:4},
-    {label:"D03",bucket:10},
-    {label:"D04",bucket:7},
-    {label:"D05",bucket:18},
-    {label:"D06",bucket:13},
-    {label:"D07",bucket:8},
-    {label:"D08",bucket:8},
-    {label:"D09",bucket:4},
-    {label:"D10",bucket:5},
-    {label:"D11",bucket:7},
-    {label:"D12",bucket:11}
-  ];
-  const values = {};
-  points.forEach(p => { values[p.label] = p.bucket * 1000; });
-  return {assignment: "f6977a85f0346b8682fd6687", values};
-}
+() => { const points = [{"label":"D01","bucket":3},{"label":"D02","bucket":4},{"label":"D03","bucket":10},{"label":"D04","bucket":7},{"label":"D05","bucket":18},{"label":"D06","bucket":13},{"label":"D07","bucket":8},{"label":"D08","bucket":8},{"label":"D09","bucket":4},{"label":"D10","bucket":5},{"label":"D11","bucket":7},{"label":"D12","bucket":11}]; const values = {}; points.forEach(p => { values[p.label] = p.bucket * 1000; }); return values; }
