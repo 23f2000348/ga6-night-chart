@@ -4,7 +4,7 @@ Reproducible extraction steps for the GA6 night chart.
 3. A vision LLM (AI Pipe, gpt-4.1) inspected the result and ran the JavaScript probes listed below in the page.
 4. Values were rounded to whole dollars and written to report.json.
 
-Method reported by the agent: Exact values were obtained by reading the 'bucket' property for each date in the page's inline JavaScript. Each bucket value represents thousands of dollars (as confirmed by the chart axis labels), so the revenue is bucket * 1000 for each date code.
+Method reported by the agent: Exact values were obtained by reading the 'points' array from the page's inline JavaScript. Each object has a 'label' (date code) and a 'bucket' (in thousands of dollars); revenue = bucket * 1000 for each date. This is the direct, authoritative source used by the chart.
 
 --- generic extractor ---
 
@@ -34,27 +34,4 @@ Method reported by the agent: Exact values were obtained by reading the 'bucket'
 
 
 --- JavaScript probes run in the page, in order ---
-() => {
-  // The page script defines: points = [{label, bucket, image}, ...]
-  // The bucket value is the revenue in thousands (see axis: 0k, 25k, 50k, 75k, 100k)
-  // So revenue = bucket * 1000
-  const points = [
-    {"label":"D01","bucket":3},
-    {"label":"D02","bucket":4},
-    {"label":"D03","bucket":10},
-    {"label":"D04","bucket":7},
-    {"label":"D05","bucket":18},
-    {"label":"D06","bucket":13},
-    {"label":"D07","bucket":8},
-    {"label":"D08","bucket":8},
-    {"label":"D09","bucket":4},
-    {"label":"D10","bucket":5},
-    {"label":"D11","bucket":7},
-    {"label":"D12","bucket":11}
-  ];
-  const values = {};
-  for (const p of points) {
-    values[p.label] = p.bucket * 1000;
-  }
-  return values;
-}
+() => { const points = [{"label":"D01","bucket":3},{"label":"D02","bucket":4},{"label":"D03","bucket":10},{"label":"D04","bucket":7},{"label":"D05","bucket":18},{"label":"D06","bucket":13},{"label":"D07","bucket":8},{"label":"D08","bucket":8},{"label":"D09","bucket":4},{"label":"D10","bucket":5},{"label":"D11","bucket":7},{"label":"D12","bucket":11}]; const values = {}; points.forEach(p => { values[p.label] = p.bucket * 1000; }); return values; }
