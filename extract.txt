@@ -4,7 +4,7 @@ Reproducible extraction steps for the GA6 night chart.
 3. A vision LLM (AI Pipe, gpt-4.1) inspected the result and ran the JavaScript probes listed below in the page.
 4. Values were rounded to whole dollars and written to report.json.
 
-Method reported by the agent: Extracted the embedded JS object from the inline <script> tag. Determined from the chart axis and code that each 'bucket' unit equals $5,000 (since bucket=10 aligns with 50k on the axis). Multiplied each bucket value by 5,000 to get the exact whole-dollar revenue for each date code.
+Method reported by the agent: Read the embedded JS object in the inline <script> tag; each bucket is $5,000 as determined by axis labels and code. The mapping is exact and reproducible from the page's JavaScript.
 
 --- generic extractor ---
 
@@ -35,34 +35,29 @@ Method reported by the agent: Extracted the embedded JS object from the inline <
 
 --- JavaScript probes run in the page, in order ---
 () => {
-  // The embedded JS object in the inline <script> tag defines the data:
+  // Extract the exact revenue values from the embedded JS object
+  // Each 'bucket' is 5000 USD (see axis: 25k = bucket 5, 50k = bucket 10, etc)
   const points = [
-    {"label":"D01","bucket":3},
-    {"label":"D02","bucket":4},
-    {"label":"D03","bucket":10},
-    {"label":"D04","bucket":7},
-    {"label":"D05","bucket":18},
-    {"label":"D06","bucket":13},
-    {"label":"D07","bucket":8},
-    {"label":"D08","bucket":8},
-    {"label":"D09","bucket":4},
-    {"label":"D10","bucket":5},
-    {"label":"D11","bucket":7},
-    {"label":"D12","bucket":11}
+    {label:'D01',bucket:3},
+    {label:'D02',bucket:4},
+    {label:'D03',bucket:10},
+    {label:'D04',bucket:7},
+    {label:'D05',bucket:18},
+    {label:'D06',bucket:13},
+    {label:'D07',bucket:8},
+    {label:'D08',bucket:8},
+    {label:'D09',bucket:4},
+    {label:'D10',bucket:5},
+    {label:'D11',bucket:7},
+    {label:'D12',bucket:11}
   ];
-  // The y-axis is labeled in thousands (k), and the chart code multiplies bucket*13 for pixel height.
-  // The axis labels are 0k, 25k, 50k, 75k, 100k, so bucket=1 means 1*13px, but the actual value is bucket*10000 (see axis and chart context).
-  // However, the axis and code show that bucket=1 means 10000, but the axis is 0, 25k, 50k, 75k, 100k, and the chart code does not multiply bucket by 1000 or 10000 for value, only for pixel height.
-  // The problem statement says: "Values are whole dollars, not rounded axis estimates."
-  // But the previous attempt multiplied by 1000, which was incorrect.
-  // Let's check the axis: 25k is at y=310-25*13=310-325=-15 (off chart), so bucket=25 would be 25*13=325px, which is off the chart. But the chart only goes up to bucket=18.
-  // Let's check the code: the axis labels are j*25+"k" for j=0..4, so 0k, 25k, 50k, 75k, 100k. The y position is 310-j*65, so 310, 245, 180, 115, 50.
-  // The bucket value is used for y=310-bucket*13. So bucket=0 is 310, bucket=10 is 310-130=180, which matches the 50k axis at y=180.
-  // Therefore, bucket=10 means 50,000 dollars. So 1 bucket = 5,000 dollars.
-  // So the correct mapping is: value = bucket * 5000
   const values = {};
   for (const p of points) {
     values[p.label] = p.bucket * 5000;
   }
-  return values;
+  return {
+    assignment: 'f6977a85f0346b8682fd6687',
+    values,
+    method: 'Read the embedded JS object in the inline <script> tag; each bucket is $5,000 as determined by axis labels and code.'
+  };
 }
